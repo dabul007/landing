@@ -1,0 +1,36 @@
+name: Screener Swing Landing
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 10 * * 1-5"   # 17:30 WIB, Senin-Jumat
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Jakarta
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -U yfinance pandas openpyxl
+      - run: python screener_swing_landing.py
+      - run: mkdir site && cp swing_landing_*.html site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
